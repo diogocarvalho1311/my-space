@@ -1,4 +1,5 @@
 /** Mount-local finance controller reuses the original views, forms and accounting rules. */
+import { financeSections, type FinanceTab } from '../../shared/workspaces';
 import { today, validDate } from '../../shared/finance/finance';
 import { DEMO_DATE } from '../../shared/finance/demo';
 import { createFinanceForms } from './forms';
@@ -11,6 +12,10 @@ import calculatorStyles from './calculator.css?inline';
 /** Host callbacks protect financial drafts and in-flight writes during module navigation. */
 export interface FinanceMountOptions {
   demo:boolean;
+  /** Active section is controlled by the shared sidebar and URL. */
+  tab:FinanceTab;
+  /** Internal shortcuts use the same guarded navigation as sidebar links. */
+  onNavigateTab:(tab:FinanceTab)=>void;
   fetcher:typeof fetch;
   onDirtyChange:(dirty:boolean)=>void;
   onBusyChange:(busy:boolean)=>void;
@@ -18,11 +23,11 @@ export interface FinanceMountOptions {
 /** Mounts the existing financial workspace within the shared authenticated application.
  * Shadow DOM isolates legacy finance styles; cleanup removes listeners and private data.
  */
-export function mountFinance(root:ShadowRoot,options:FinanceMountOptions):()=>void {
+export function mountFinance(root:ShadowRoot,options:FinanceMountOptions) {
   root.innerHTML='<div id="app"><div class="initial-loading" role="status">Abrindo suas finanças…</div></div><div id="toast" role="status" aria-live="polite"></div><dialog id="modal" aria-labelledby="dialog-title"></dialog>';
   const style=document.createElement('style');style.textContent=styles+'\n'+calculatorStyles;root.prepend(style);
   const app=root.querySelector<HTMLDivElement>('#app')!,modal=root.querySelector<HTMLDialogElement>('#modal')!;
-  const listeners=new AbortController();let disposed=false,refreshVersion=0;
+  const listeners=new AbortController();let disposed=false,refreshVersion=0,loaded=false;
   /** Tracks write completion independently of view refreshes, so switching cannot hide a pending write. */
   const transport:typeof fetch=async(input,init)=>{
     const writing=!!init?.method&&!['GET','HEAD'].includes(init.method);
@@ -33,7 +38,7 @@ export function mountFinance(root:ShadowRoot,options:FinanceMountOptions):()=>vo
   const {api,toast}=createFinanceTransport(root,transport);
   const forms=createFinanceForms(root,api,toast),calculator=mountCalculator(root);
   const date=options.demo?DEMO_DATE:today();
-  const state:State={demo:options.demo,data:{accounts:[],transactions:[],fixed:[],shopping:[],today:date},tab:'transactions',mode:'month',month:date.slice(0,7),from:`${date.slice(0,7)}-01`,to:date,account:'all',kind:'all',query:'',page:1};
+  const state:State={demo:options.demo,data:{accounts:[],transactions:[],fixed:[],shopping:[],today:date},tab:options.tab,mode:'month',month:date.slice(0,7),from:`${date.slice(0,7)}-01`,to:date,account:'all',kind:'all',query:'',page:1};
   /** Preserves keyboard focus and selection while repainting filtered financial records. */
   function render():void {
     if(disposed)return;
@@ -49,7 +54,7 @@ export function mountFinance(root:ShadowRoot,options:FinanceMountOptions):()=>vo
   async function refresh():Promise<void> {
     const version=++refreshVersion,data=await api<Data>('/data');
     if(disposed||version!==refreshVersion)return;
-    state.data=data;render();
+    state.data=data;loaded=true;render();
   }
   /** Downloads every filtered row with the original formula-safe Brazilian CSV formatting. */
   function exportCsv():void {
@@ -61,7 +66,7 @@ export function mountFinance(root:ShadowRoot,options:FinanceMountOptions):()=>vo
     const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button');if(!button||button.disabled)return;
     const d=button.dataset;
     if(d.action==='retry'){showLoading();void refresh().catch(showError);return;}
-    if(d.tab){state.tab=d.tab as State['tab'];state.page=1;render();return;}
+    if(d.tab){if(financeSections.some(section=>section.id===d.tab))options.onNavigateTab(d.tab as FinanceTab);return;}
     if(d.mode){state.mode=d.mode as State['mode'];state.page=1;render();return;}
     if(d.shift){const value=new Date(`${state.month}-01T12:00:00Z`);value.setUTCMonth(value.getUTCMonth()+Number(d.shift));const month=value.toISOString().slice(0,7);if(validDate(`${month}-01`)){state.month=month;state.page=1;render();}return;}
     if(d.page){state.page=Number(d.page);render();return;}
@@ -102,5 +107,10 @@ export function mountFinance(root:ShadowRoot,options:FinanceMountOptions):()=>vo
   /** Communicates the loading state on initial access and explicit retries. */
   function showLoading(){app.innerHTML='<div class="initial-loading" role="status">Abrindo suas finanças…</div>';}
   void refresh().catch(showError);
-  return ()=>{disposed=true;refreshVersion++;listeners.abort();if(modal.open)modal.close();calculator.setVisible(false);state.data={accounts:[],transactions:[],fixed:[],shopping:[],today:date};root.replaceChildren();options.onDirtyChange(false);options.onBusyChange(false);};
+  return {
+    /** Changes sections without dropping filters, refetching records or remounting the calculator. */
+    setTab(tab:FinanceTab){if(tab===state.tab)return;state.tab=tab;state.page=1;if(loaded)render();},
+    /** Clears private data, listeners and any open native dialog when leaving the module. */
+    destroy(){disposed=true;refreshVersion++;listeners.abort();if(modal.open)modal.close();calculator.setVisible(false);state.data={accounts:[],transactions:[],fixed:[],shopping:[],today:date};root.replaceChildren();options.onDirtyChange(false);options.onBusyChange(false);},
+  };
 }

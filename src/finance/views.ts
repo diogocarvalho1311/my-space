@@ -8,12 +8,6 @@ export function pendingMonths(state: State, rule: FixedExpense): string[] {
     .filter(month => !state.data.transactions.some(t => t.fixed_id === rule.id && t.occurrence === month));
 }
 
-/** Finance-specific views remain secondary to Agenda, Tarefas and Finanças. */
-function navigation(state:State):string {
-  const tabs=[['transactions','list','Entradas e saídas'],['dashboard','chart','Resumo'],['fixed','repeat','Despesas fixas'],['shopping','cart','Lista de compras'],['accounts','wallet','Contas']];
-  return `<nav class="finance-tabs" aria-label="Seções de finanças">${tabs.map(([id,image,label])=>`<button class="tab ${state.tab===id?'active':''}" data-tab="${id}" ${state.tab===id?'aria-current="page"':''}>${icon(image)}${label}</button>`).join('')}</nav>`;
-}
-
 /** A shared monthly/custom period applies to both the table and dashboard. */
 function period(state: State): string {
   const [from, to] = range(state);
@@ -98,9 +92,9 @@ function accounts(state: State): string {
 
 /** The default table uses authenticated records or an explicitly labeled fictional preview. */
 export function view(state: State): string {
-  const headings = { transactions: ['Entradas e saídas', 'Seu dinheiro, sem complicação.', 'star'], dashboard: ['Seu mês, em resumo', 'Uma visão simples do que aconteceu com seu dinheiro.', 'chart'], fixed: ['Despesas fixas', 'Organize o que se repete. E o que ainda precisa pagar.', 'repeat'], shopping: ['Lista de compras', 'O que você quer comprar, com espaço para se planejar.', 'cart'], accounts: ['Suas contas', 'Pessoal e empresa, cada uma no seu lugar.', 'wallet'] };
+  const headings = { transactions: ['Entradas e saídas', 'Seu dinheiro, sem complicação.', ''], dashboard: ['Seu mês, em resumo', 'Uma visão simples do que aconteceu com seu dinheiro.', 'chart'], fixed: ['Despesas fixas', 'Organize o que se repete. E o que ainda precisa pagar.', 'repeat'], shopping: ['Lista de compras', 'O que você quer comprar, com espaço para se planejar.', 'cart'], accounts: ['Suas contas', 'Pessoal e empresa, cada uma no seu lugar.', 'wallet'] };
   const [title, description, sticker] = headings[state.tab];
-  return `${state.demo ? `<aside class="demo-banner" role="note">${icon('info')}<strong>Demonstração</strong><span>Dados fictícios · somente visualização · sem conexão com contas reais</span></aside>` : ''}<main class="page">${navigation(state)}<header class="page-heading"><div class="heading-copy"><div class="section-kicker">${icon('calendar')}${dateLabel(state.data.today)} <span>· ${state.demo ? 'Exemplo de controle financeiro' : 'Seu controle pessoal'}</span></div><div class="title-line"><h1>${title}</h1><span class="sticker" aria-hidden="true">${icon(sticker)}</span></div><p>${description}</p></div>${state.tab === 'transactions' || state.tab === 'dashboard' ? `<button class="button primary" data-action="new-transaction">${icon('plus')}Novo lançamento</button>` : state.tab === 'fixed' ? `<button class="button primary" data-action="new-fixed">${icon('plus')}Nova despesa</button>` : state.tab === 'shopping' && !state.demo ? `<button class="button primary" data-action="new-shopping">${icon('plus')}Adicionar item</button>` : ''}</header>
+  return `${state.demo ? `<aside class="demo-banner" role="note">${icon('info')}<strong>Demonstração</strong><span>Dados fictícios · somente visualização · sem conexão com contas reais</span></aside>` : ''}<main class="page"><header class="page-heading"><div class="heading-copy"><div class="section-kicker">${icon('calendar')}${dateLabel(state.data.today)} <span>· ${state.demo ? 'Exemplo de controle financeiro' : 'Seu controle pessoal'}</span></div><div class="title-line"><h1>${title}</h1>${sticker ? `<span class="sticker" aria-hidden="true">${icon(sticker)}</span>` : ''}</div><p>${description}</p></div>${state.tab === 'transactions' || state.tab === 'dashboard' ? `<button class="button primary" data-action="new-transaction">${icon('plus')}Novo lançamento</button>` : state.tab === 'fixed' ? `<button class="button primary" data-action="new-fixed">${icon('plus')}Nova despesa</button>` : state.tab === 'shopping' && !state.demo ? `<button class="button primary" data-action="new-shopping">${icon('plus')}Adicionar item</button>` : ''}</header>
     ${state.tab === 'transactions' ? transactions(state) : state.tab === 'dashboard' ? dashboard(state) : state.tab === 'fixed' ? fixed(state) : state.tab === 'shopping' ? shopping(state) : accounts(state)}
     <footer class="finance-footnote"><p>${icon('lock')}${state.demo ? 'Todos os valores desta demonstração são fictícios.' : 'Suas finanças ficam salvas no my space!.'}</p><span>${state.tab === 'shopping' ? 'Planeje suas compras com valores estimados.' : 'Saldos até hoje · lançamentos futuros aparecem como previstos.'}</span></footer></main>`;
 }
