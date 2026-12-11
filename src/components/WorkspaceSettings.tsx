@@ -1,0 +1,9 @@
+import { Download, ExternalLink, LoaderCircle, RefreshCw, ShieldCheck } from 'lucide-react';
+
+/** Settings expose only existing integrations and reversible data export. */
+export default function WorkspaceSettings({configured,syncing,readOnly,onSync,onBackup}:{configured:boolean;syncing:boolean;readOnly:boolean;onSync:()=>void;onBackup:()=>void}) {
+  return <div className="settings-grid"><section className="panel settings-panel"><span className="settings-icon"><RefreshCw size={24}/></span><h2>Notion</h2><p>{configured?'Traga as tarefas do Notion quando precisar. A leitura mantém seus ajustes locais e não escreve no Notion.':'O Notion não está conectado neste ambiente. Você pode criar e organizar suas tarefas normalmente.'}</p>{configured&&!readOnly&&<button className="button" disabled={syncing} onClick={onSync}>{syncing?<LoaderCircle className="spinning" size={16}/>:<RefreshCw size={16}/>} {syncing?'Buscando tarefas…':'Buscar tarefas do Notion'}</button>}</section>
+    <section className="panel settings-panel"><span className="settings-icon mint"><ShieldCheck size={24}/></span><h2>Seus dados</h2><p>Baixe uma cópia completa das suas tarefas, relatórios e histórico. Os registros anteriores continuam preservados no backup.</p>{!readOnly&&<button className="button" onClick={onBackup}><Download size={16}/>Baixar backup</button>}{readOnly&&<p className="muted">A demonstração usa somente dados fictícios.</p>}</section>
+    <section className="panel settings-panel settings-explanation"><h2>Uma tarefa, um próximo passo.</h2><p>Use Curta, Média ou Longa para expressar o tamanho. Escolha um dia em “Fazer em” e um prazo final apenas quando fizer sentido.</p><p>Projetos agrupam tarefas de trabalho, pessoais e de estudos. Os relatórios reúnem o que você concluiu e o que pretende fazer.</p></section>
+  </div>;
+}

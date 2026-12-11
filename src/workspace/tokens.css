@@ -1,0 +1,69 @@
+/* The supplied Slush palette, paper surfaces and black outlines, sized for daily use. */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/font-0.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/font-1.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/font-2.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/font-3.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/font-4.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/font-5.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/font-6.ttf) format('truetype');
+}
+
+/* Shared personal workspace palette, matching the finance application. */
+:root {
+  font-family: 'DM Sans', Arial, sans-serif;
+  color: #000;
+  background: #dceeff;
+  font-synthesis: none;
+  color-scheme: light;
+  --paper: #fff;
+  --sky: #dceeff;
+  --blue: #4da2ff;
+  --lavender: #e9ccff;
+  --mint: #55db9c;
+  --ember: #fb4903;
+  --yellow: #ffd731;
+  --violet: #5c4ade;
+  --line: 1px solid #000;
+  --muted: #515861;
+}
