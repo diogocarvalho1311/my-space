@@ -45,3 +45,7 @@ dialog{padding:0;border:var(--line);border-radius:28px;background:#fff;max-width
 
 /* Keep the full date readable on small phones instead of shrinking its year behind the picker icon. */
 @media(max-width:480px){.agenda-date-controls{display:grid;grid-template-columns:38px minmax(0,1fr) 38px}.agenda-date-controls input{width:100%;max-width:none}.agenda-date-controls>.button{grid-column:1/-1}}
+
+/* Project task lists stay inside their project, with a direct entry point from every card. */
+.project-add-task{margin-top:20px;align-self:flex-start}.project-detail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.project-detail-toolbar>span{font-size:13px;color:var(--muted)}.project-open{width:100%;min-width:0}.project-open h2{overflow-wrap:anywhere}.project-open>svg{flex-shrink:0}
+@media(max-width:480px){.project-detail .period-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;border-radius:16px}.project-detail .period-switch button{padding:10px 8px;font-size:12px;min-height:40px}.project-detail .heading-copy{min-width:0}.project-detail h1{overflow-wrap:anywhere}}

@@ -21,7 +21,10 @@ export const financeSections:readonly {id:FinanceTab;label:string;path:string}[]
   {id:'accounts',label:'Contas',path:'contas'},
 ];
 /** Optional module keeps existing task-only links and calls backward compatible. */
-export interface WorkspaceLocation {space:SpaceId;page:SpacePage;module?:WorkspaceModuleId;financeTab?:FinanceTab}
+export interface WorkspaceLocation {space:SpaceId;page:SpacePage;module?:WorkspaceModuleId;financeTab?:FinanceTab;
+  /** Stable project key keeps the project's own task list open after a reload. */
+  project?:string;
+}
 /** Readable labels shared by sidebar, breadcrumbs and forms. */
 export const spaceLabels:Record<SpaceId,string>={aurora:'Aurora',horizonte:'Horizonte',academic:'Faculdade',personal:'Pessoal','other-work':'Outros clientes'};
 /** Fictional client labels used by the public showcase without changing owner workspace names. */
@@ -55,7 +58,8 @@ export function parseLocation(search:string,pathname=''):WorkspaceLocation {
   const routeModule=segment==='agenda'?'agenda':segment==='tarefas'?'tasks':segment==='financas'?'finance':undefined;
   const requested=routeModule??params.get('module');
   const module:WorkspaceModuleId=requested==='agenda'||requested==='tasks'||requested==='finance'?requested:params.has('view')||params.has('space')?'tasks':'agenda';
-  return {module,space,page:page==='settings'||spacePages(space).includes(page)?page:'tasks',...(module==='finance'?{financeTab:financeSections.find(section=>section.path===(segments[1]??''))?.id??'transactions'}:{})};
+  const project=module==='tasks'&&page==='projects'?params.get('project'):null;
+  return {module,space,...(project?{project}:{}),page:page==='settings'||spacePages(space).includes(page)?page:'tasks',...(module==='finance'?{financeTab:financeSections.find(section=>section.path===(segments[1]??''))?.id??'transactions'}:{})};
 }
 /** Project cards represent named projects only; blank area names do not become projects. */
 export interface ProjectView {key:string;name:string;notes:string;project?:Project;tasks:Task[]}
@@ -79,7 +83,7 @@ export function spaceReportGroup(state:State,space:SpaceId):string {
 export function workspaceUrl(location:WorkspaceLocation,demo=false):string {
   const module=location.module??'tasks',path=module==='tasks'?'tarefas':module==='finance'?'financas':'agenda';
   const query=new URLSearchParams();
-  if(module==='tasks'){query.set('space',location.space);query.set('view',location.page);}
+  if(module==='tasks'){query.set('space',location.space);query.set('view',location.page);if(location.page==='projects'&&location.project)query.set('project',location.project);}
   const section=module==='finance'?financeSections.find(section=>section.id===location.financeTab)?.path:'';
   return `${demo?'/visualizacao':''}/${path}${section?'/'+section:''}${query.size?'?'+query.toString():''}`;
 }
