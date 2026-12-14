@@ -21,3 +21,27 @@ export function demoCalendarEvents():CalendarEvent[] {
     {id:'demo-event-2',title:'Entrega do projeto',description:'Exemplo de evento de dia inteiro.',location:'',start:'2026-06-20',end:'2026-06-21',allDay:true,etag:'demo',recurring:false,editable:false,url:''},
   ];
 }
+
+/** Converts only recognized OAuth outcomes to safe guidance; arbitrary URL values are never displayed. */
+export function calendarConnectionNotice(result:string,reason:string|null):string {
+  if(result==='connected')return 'Google Agenda conectado.';
+  if(result==='cancelled')return 'Conexão cancelada no Google. Você pode tentar novamente.';
+  const messages:Record<string,string>={
+    state:'Não foi possível confirmar esta tentativa no navegador. Abra a plataforma e conecte novamente na mesma aba.',
+    expired:'Esta tentativa expirou ou já foi utilizada. Clique em Conectar Google Agenda para começar outra.',
+    session:'Sua sessão mudou durante a autorização. Entre novamente no my space! e conecte a agenda.',
+    configuration:'A configuração da conexão precisa ser corrigida na plataforma.',
+    client:'O Google recusou as credenciais da plataforma. A configuração precisa ser corrigida.',
+    exchange:'O Google recusou a confirmação desta tentativa. Comece uma nova conexão pelo botão abaixo.',
+    refresh:'O Google não liberou o acesso contínuo à agenda. Tente conectar novamente e confirme o acesso.',
+    permissions:'O Google retornou acesso incompleto à Agenda. Tente novamente e autorize os dois acessos solicitados.',
+    transport:'Não foi possível receber a confirmação do Google. Aguarde um instante e tente novamente.',
+    storage:'Não foi possível salvar a conexão na plataforma. Tente novamente.',
+    verifier:'Não foi possível validar a confirmação desta tentativa. Comece uma nova conexão.',
+    code:'O Google voltou sem a confirmação necessária. Comece uma nova conexão.',
+    google:'O Google interrompeu a autorização. Tente conectar novamente.',
+    token:'O Google não confirmou o acesso à agenda. Tente conectar novamente.',
+  };
+  const message=reason&&Object.hasOwn(messages,reason)?messages[reason]:null;
+  return message?`${message} (Código: ${reason})`:'Não foi possível conectar. Tente novamente pelo botão abaixo.';
+}

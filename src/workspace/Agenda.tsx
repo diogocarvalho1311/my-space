@@ -2,7 +2,7 @@
 import { useEffect,useMemo,useRef,useState } from 'react';
 import { ArrowRight,CalendarDays,ChevronLeft,ChevronRight,ExternalLink,Link2,ListTodo,LoaderCircle,Plus,RefreshCw,Unplug,Wallet } from 'lucide-react';
 import { addDays,type Task } from '../../shared/domain';
-import { CALENDAR_ZONE,calendarDate,type CalendarEvent,type CalendarInfo,type CalendarStatus } from '../../shared/calendar';
+import { CALENDAR_ZONE,calendarDate,calendarConnectionNotice,type CalendarEvent,type CalendarInfo,type CalendarStatus } from '../../shared/calendar';
 import type { WorkspaceModuleId } from '../../shared/workspaces';
 import { apiFetch,useRuntime } from '../components/SessionGate';
 import { useConfirm } from '../components/ConfirmProvider';
@@ -30,7 +30,7 @@ export default function Agenda({onOpen,tasks,onDirtyChange,onBusyChange}:{onOpen
   const [events,setEvents]=useState<CalendarEvent[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[editor,setEditor]=useState<{event:CalendarEvent|null}|null>(null),[notice,setNotice]=useState('');
   const version=useRef(0),range=useMemo(()=>period(date,mode),[date,mode]),selected=calendars.find(calendar=>calendar.id===calendarId),writable=!readOnly&&!!selected?.writable;
   const pending=tasks.filter(task=>task.status!=='Concluída'&&!!(task.scheduledFor??task.due));
-  useEffect(()=>{const url=new URL(location.href),result=url.searchParams.get('google');if(result){setNotice(result==='connected'?'Google Agenda conectado.':result==='cancelled'?'Conexão cancelada.':'Não foi possível conectar. Tente novamente pelo botão abaixo.');url.searchParams.delete('google');history.replaceState(null,'',url.pathname+url.search);}},[]);
+  useEffect(()=>{const url=new URL(location.href),result=url.searchParams.get('google');if(result){setNotice(calendarConnectionNotice(result,url.searchParams.get('reason')));url.searchParams.delete('google');url.searchParams.delete('reason');history.replaceState(null,'',url.pathname+url.search);}},[]);
   useEffect(()=>{
     let active=true;setLoading(true);setError('');
     void get<CalendarStatus>('/status').then(async result=>{
