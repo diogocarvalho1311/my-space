@@ -20,7 +20,7 @@ tarefas, valores, contas e lançamentos exibidos são fictícios.
 
 | Área | Conteúdo |
 | --- | --- |
-| Agenda | Tela inicial reservada para uma futura conexão com Google Agenda. |
+| Agenda | Dia, semana e mês, com compromissos fictícios e tarefas com data. |
 | Tarefas | Projetos, relatórios e tarefas curtas, médias ou longas. |
 | Finanças | Entradas, saídas, resumo, despesas fixas, compras e calculadora. |
 
@@ -52,7 +52,7 @@ credenciais, sessões, históricos privados, arquivos de ambiente ou o
 backend pessoal. A compilação força o modo de demonstração: não consulta
 APIs pessoais e recusa operações de gravação.
 
-O Google Agenda ainda não está conectado. As áreas públicas usam os nomes
+A agenda pública usa exemplos e não se conecta ao Google. As áreas usam os nomes
 fictícios Estúdio Aurora e Clube Horizonte. Os saldos e lançamentos da
 demonstração não representam contas reais.
 

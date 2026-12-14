@@ -30,6 +30,7 @@ export default function App() {
   const ask=useConfirm();
   const [state,setState]=useState<State>(initialState),[loaded,setLoaded]=useState(false),[location,setLocation]=useState<WorkspaceLocation>(()=>parseLocation(window.location.search,window.location.pathname));
   const {page,space,financeTab='transactions'}=location,module=location.module??'tasks';
+  const [calendarDirty,setCalendarDirty]=useState(false),[calendarBusy,setCalendarBusy]=useState(false);
   const [financeDirty,setFinanceDirty]=useState(false),[financeBusy,setFinanceBusy]=useState(false);
   const [projectEditor,setProjectEditor]=useState<(Project&{originalName?:string})|null>(null);
   const [filters,setFilters]=useState<TaskFilters>(initialFilters),[editor,setEditor]=useState<Task|null>(null);
@@ -37,7 +38,7 @@ export default function App() {
   const [week,setWeek]=useState(weekStart()),[day,setDay]=useState(today),[reportDirty,setReportDirty]=useState(false);
   const [notion,setNotion]=useState(false),[undoIds,setUndoIds]=useState<string[]>([]);
   const writing=useRef(false),loadVersion=useRef(0),dirtyRef=useRef(false);
-  dirtyRef.current=reportDirty||financeDirty;
+  dirtyRef.current=reportDirty||financeDirty||calendarDirty;
   /** Fetches one consistent state and ignores responses superseded by a newer load. */
   async function load() {
     const version=++loadVersion.current;
@@ -75,11 +76,12 @@ export default function App() {
   }
   /** Guards navigation away from unsaved weekly report edits. */
   async function navigate(next:WorkspaceLocation) {
-    if(writing.current||syncing||financeBusy){setNotice('Aguarde o salvamento terminar.');return;}
+    if(writing.current||syncing||financeBusy||calendarBusy){setNotice('Aguarde o salvamento terminar.');return;}
+    if(calendarDirty&&!await ask('Descartar as alterações não salvas do evento?',{title:'Alterações não salvas',accept:'Descartar'}))return;
     if(financeDirty&&!await ask('Descartar as alterações não salvas das finanças?',{title:'Alterações não salvas',accept:'Descartar'}))return;
     const target={...next,module:next.module??'tasks'};
     if(reportDirty&&!await ask('Descartar as alterações não salvas do relatório?',{title:'Alterações não salvas',accept:'Descartar'}))return;
-    setReportDirty(false);setFinanceDirty(false);setLocation(target);setFilters(initialFilters);setError('');
+    setReportDirty(false);setFinanceDirty(false);setCalendarDirty(false);setLocation(target);setFilters(initialFilters);setError('');
     history.replaceState(null,'',workspaceUrl(target,demo));window.scrollTo({top:0});
   }
   /** Explicit Notion import replaces the previous automatic background polling. */
@@ -123,8 +125,8 @@ export default function App() {
   /** Starts a blank task in the selected project's context, if present. */
   function create() {setError('');setEditor({...newTask(),...spaceTaskDefaults(space),academicKind:space==='academic'?(page==='assignments'?'assignment':page==='exams'?'exam':'task'):undefined,project:selectedProject?.name??'',projectId:selectedProject?.project?.id??null,...(filters.size?{size:filters.size as Task['size']}:{})});}
 
-  return <WorkspaceShell location={location} onNavigate={navigate} counts={counts} hasOtherWork={state.tasks.some(task=>taskSpace(task)==='other-work')||(state.projects??[]).some(project=>taskSpace(project)==='other-work')} readOnly={readOnly} onLogout={logout?async()=>{if(writing.current||syncing||financeBusy){setNotice('Aguarde o salvamento terminar.');return;}if(financeDirty&&!await ask('Descartar as alterações não salvas das finanças e sair?',{title:'Alterações não salvas',accept:'Sair'}))return;if(!await ask('Sair do seu espaço?',{title:'Sair da conta',accept:'Sair'}))return;if(reportDirty&&!await ask('Seu relatório tem alterações não salvas. Sair mesmo assim?',{title:'Alterações não salvas',accept:'Sair'}))return;await logout();}:undefined}>
-    {module==='agenda'&&<><div hidden={!demo} className="platform-demo-banner">Demonstração · somente dados fictícios.</div><Agenda onOpen={module=>void navigate({...location,module})}/></>}
+  return <WorkspaceShell location={location} onNavigate={navigate} counts={counts} hasOtherWork={state.tasks.some(task=>taskSpace(task)==='other-work')||(state.projects??[]).some(project=>taskSpace(project)==='other-work')} readOnly={readOnly} onLogout={logout?async()=>{if(writing.current||syncing||financeBusy||calendarBusy){setNotice('Aguarde o salvamento terminar.');return;}if(calendarDirty&&!await ask('Descartar as alterações não salvas do evento e sair?',{title:'Alterações não salvas',accept:'Sair'}))return;if(financeDirty&&!await ask('Descartar as alterações não salvas das finanças e sair?',{title:'Alterações não salvas',accept:'Sair'}))return;if(!await ask('Sair do seu espaço?',{title:'Sair da conta',accept:'Sair'}))return;if(reportDirty&&!await ask('Seu relatório tem alterações não salvas. Sair mesmo assim?',{title:'Alterações não salvas',accept:'Sair'}))return;await logout();}:undefined}>
+    {module==='agenda'&&authenticated&&<><Agenda tasks={state.tasks} onDirtyChange={setCalendarDirty} onBusyChange={setCalendarBusy} onOpen={module=>void navigate({...location,module})}/></>}
     {module==='finance'&&authenticated&&<Suspense fallback={<main className="page module-loading" role="status">Abrindo suas finanças…</main>}><FinanceWorkspace demo={demo} tab={financeTab} onTabChange={financeTab=>void navigate({...location,module:'finance',financeTab})} onDirtyChange={setFinanceDirty} onBusyChange={setFinanceBusy}/></Suspense>}
     {module==='tasks'&&!loaded&&<main className="page module-loading"><BrandMark/><h1>Suas tarefas</h1>{error?<><p role="alert">{error}</p><button className="button" onClick={()=>{setError('');void load().catch(cause=>setError(cause.message));}}>Tentar novamente</button></>:<p role="status"><LoaderCircle size={18} className="spinning"/>Abrindo suas tarefas…</p>}</main>}
     {module==='tasks'&&loaded&&<main className="page">{demo&&<div className="demo-banner">Demonstração · os dados abaixo são fictícios.</div>}

@@ -1,3 +1,4 @@
+import { demoCalendarEvents } from '../../shared/calendar';
 import { InstallApp } from './InstallApp';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { demoState } from '../../shared/demo';
@@ -15,6 +16,10 @@ export async function apiFetch(input:RequestInfo|URL,init?:RequestInit) {
     const path=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.origin).pathname.replace('/api/view/','/api/');
     if((init?.method??'GET')!=='GET')return Response.json({error:'A demonstração permite apenas visualização.'},{status:403});
     if(path==='/api/state')return Response.json(demoState());
+    if(path==='/api/calendar/status')return Response.json({configured:true,connected:true});
+    if(path==='/api/calendar/calendars')return Response.json({calendars:[{id:'demo-calendar',name:'Agenda de exemplo',primary:true,writable:false,timeZone:'America/Sao_Paulo',color:'#4da2ff'}]});
+    if(path==='/api/calendar/events')return Response.json({events:demoCalendarEvents()});
+
     if(path==='/api/finance/data')return Response.json(createDemoData());
     if(path==='/api/notion')return Response.json({configured:false,mode:'read-only',source:null});
     return Response.json({error:'Operação indisponível na demonstração.'},{status:403});
