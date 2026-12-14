@@ -6,12 +6,13 @@ import { calendarDate,type CalendarEvent } from '../../shared/calendar';
 import { apiFetch } from '../components/SessionGate';
 import { useConfirm } from '../components/ConfirmProvider';
 
-/** Event writes are explicit; no task is automatically converted into a Google event. */
-export default function CalendarEventEditor({event,calendarId,date,onClose,onSaved,onDirtyChange,onBusyChange}:{event:CalendarEvent|null;calendarId:string;date:string;onClose:()=>void;onSaved:()=>void;onDirtyChange:(value:boolean)=>void;onBusyChange:(value:boolean)=>void}) {
+/** Prefills a selected calendar slot; event writes remain explicit and never convert task deadlines. */
+export default function CalendarEventEditor({event,calendarId,date,initialStart,initialAllDay=false,onClose,onSaved,onDirtyChange,onBusyChange}:{event:CalendarEvent|null;calendarId:string;date:string;initialStart?:string;initialAllDay?:boolean;onClose:()=>void;onSaved:()=>void;onDirtyChange:(value:boolean)=>void;onBusyChange:(value:boolean)=>void}) {
   const dialog=useRef<HTMLDialogElement>(null),ask=useConfirm();
   const [id]=useState(()=>crypto.randomUUID().replace(/-/g,''));
   const [title,setTitle]=useState(event?.title??''),[description,setDescription]=useState(event?.description??''),[location,setLocation]=useState(event?.location??'');
-  const [allDay,setAllDay]=useState(event?.allDay??false),[start,setStart]=useState(event?calendarDate(event.start,!event.allDay):date+'T09:00'),[end,setEnd]=useState(event?event.allDay?addDays(event.end,-1):calendarDate(event.end,true):date+'T10:00');
+  const slot=initialStart??date+'T09:00',slotEnd=new Date(Date.parse(slot+'Z')+3600000).toISOString().slice(0,16);
+  const [allDay,setAllDay]=useState(event?.allDay??initialAllDay),[start,setStart]=useState(event?calendarDate(event.start,!event.allDay):initialAllDay?date:slot),[end,setEnd]=useState(event?event.allDay?addDays(event.end,-1):calendarDate(event.end,true):initialAllDay?date:slotEnd);
   const [dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
   useEffect(()=>{dialog.current?.showModal();return()=>{onDirtyChange(false);onBusyChange(false);};},[onDirtyChange,onBusyChange]);
   /** Dirty and in-flight states participate in the platform's shared navigation/unload guards. */
