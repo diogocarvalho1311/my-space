@@ -1,5 +1,5 @@
 /** Offers browser installation and explains the native home-screen flow where prompts are unavailable. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Smartphone, X } from 'lucide-react';
 
@@ -28,6 +28,8 @@ export function InstallApp({onOpen,className='sidebar-link'}:{onOpen?:()=>void;c
     onOpen?.();if(!prompt){setHelp(true);return;}setBusy(true);
     try{await prompt.prompt();await prompt.userChoice;setPrompt(null);}catch{setPrompt(null);setHelp(true);}finally{setBusy(false);}
   }
+  /** Portal events still bubble through React; Escape must not be intercepted by the sidebar drawer. */
+  function cancelHelp(event:SyntheticEvent<HTMLDialogElement>){event.stopPropagation();}
   if(installed)return null;
-  return <><button className={className} type="button" disabled={busy} onClick={()=>void install()}><Smartphone size={17}/>Instalar aplicativo</button>{help&&createPortal(<dialog ref={dialog} className="install-app-dialog" aria-labelledby="install-app-title" onClose={()=>setHelp(false)}><div className="modal-heading"><h2 id="install-app-title">my space! no celular</h2><button type="button" className="icon-button" aria-label="Fechar instruções" onClick={()=>dialog.current?.close()}><X size={18}/></button></div><div className="dialog-body"><p>Tenha seu espaço na tela inicial, com as mesmas tarefas e finanças. Use sua senha habitual para entrar.</p><section><h3>iPhone · Safari</h3><ol><li>Toque em Compartilhar.</li><li>Escolha “Adicionar à Tela de Início” e confirme em “Adicionar”.</li></ol></section><section><h3>Android · Chrome</h3><ol><li>Abra o menu de três pontos do navegador.</li><li>Escolha “Instalar aplicativo” ou “Adicionar à tela inicial” e confirme.</li></ol></section><p className="install-connection">Você precisa de internet para consultar e salvar seus dados.</p></div></dialog>,document.body)}</>;
+  return <><button className={className} type="button" disabled={busy} onClick={()=>void install()}><Smartphone size={17}/>Instalar aplicativo</button>{help&&createPortal(<dialog ref={dialog} className="install-app-dialog" aria-labelledby="install-app-title" onCancel={cancelHelp} onClose={()=>setHelp(false)}><div className="modal-heading"><h2 id="install-app-title">my space! no celular</h2><button type="button" className="icon-button" aria-label="Fechar instruções" onClick={()=>dialog.current?.close()}><X size={18}/></button></div><div className="dialog-body"><p>Tenha seu espaço na tela inicial, com as mesmas tarefas e finanças. Use sua senha habitual para entrar.</p><section><h3>iPhone · Safari</h3><ol><li>Toque em Compartilhar.</li><li>Escolha “Adicionar à Tela de Início” e confirme em “Adicionar”.</li></ol></section><section><h3>Android · Chrome</h3><ol><li>Abra o menu de três pontos do navegador.</li><li>Escolha “Instalar aplicativo” ou “Adicionar à tela inicial” e confirme.</li></ol></section><p className="install-connection">Você precisa de internet para consultar e salvar seus dados.</p></div></dialog>,document.body)}</>;
 }
