@@ -72,7 +72,7 @@ export default function App() {
     if(ok)setNotice(task.id?'Tarefa atualizada.':'Tarefa criada.');return ok;
   }
   /** Merges only the edited cells into the current task so notes and project membership survive retries. */
-  async function saveInline(id:string,values:InlineTaskValues):Promise<boolean>{const task=state.tasks.find(task=>task.id===id);if(!task){setError('Esta tarefa não está mais disponível. Atualize a lista.');return false;}return save({...task,...values,scheduledFor:plannedDay(task,state)});}
+  async function saveInline(id:string,values:Partial<InlineTaskValues>):Promise<boolean>{const task=state.tasks.find(task=>task.id===id);if(!task){setError('Esta tarefa não está mais disponível. Atualize a lista.');return false;}return save({...task,...values,scheduledFor:plannedDay(task,state)});}
   /** Archives tasks with a restore action instead of deleting the underlying history. */
   async function remove(task:Task):Promise<boolean> {
     if(!await ask(`Excluir “${task.title}”? Você poderá desfazer.`,{title:'Excluir tarefa?',accept:'Excluir',destructive:true}))return false;

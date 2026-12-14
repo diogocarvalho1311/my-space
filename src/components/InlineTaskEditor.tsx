@@ -14,7 +14,7 @@ interface Props {
   focus:InlineTaskField;
   busy:boolean;
   onDirtyChange:(dirty:boolean)=>void;
-  onSave:(values:InlineTaskValues)=>Promise<boolean>;
+  onSave:(values:Partial<InlineTaskValues>)=>Promise<boolean>;
   onClose:()=>void;
   onDetails:()=>void;
 }
@@ -29,8 +29,8 @@ export default function InlineTaskEditor({task,focus,busy,onDirtyChange,onSave,o
   useEffect(()=>{onDirtyChange(dirty);},[dirty,onDirtyChange]);
   /** Keeps explicit cancellation reversible until the user confirms discarding the draft. */
   async function cancel(){if(busy)return;if(dirty&&!await ask('Descartar as alterações desta tarefa?',{title:'Alterações não salvas',accept:'Descartar'}))return;onClose();}
-  /** Saves all edited cells in one mutation, keeping the row open on validation or network failures. */
-  async function submit(event:FormEvent){event.preventDefault();if(busy||!dirty)return;setFailed(false);if(await onSave(draft))onClose();else setFailed(true);}
+  /** Sends only changed cells, preserving concurrent edits to other fields when a conflict is retried. */
+  async function submit(event:FormEvent){event.preventDefault();if(busy||!dirty)return;setFailed(false);const changes=Object.fromEntries(Object.entries(draft).filter(([key,value])=>value!==initial[key as InlineTaskField])) as Partial<InlineTaskValues>;if(await onSave(changes))onClose();else setFailed(true);}
   return <form ref={form} className="task-inline-editor" aria-label={`Editar tarefa ${task.title}`} onSubmit={submit} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();void cancel();}}}>
     <fieldset disabled={busy} className="task-inline-fields">
       <label className="field inline-title">Nome da tarefa<input aria-label="Nome da tarefa" name="title" required maxLength={300} value={draft.title} onChange={event=>setDraft(current=>({...current,title:event.target.value}))}/></label>
