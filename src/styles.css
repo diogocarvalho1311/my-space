@@ -35,3 +35,6 @@ dialog{padding:0;border:var(--line);border-radius:28px;background:#fff;max-width
 
 /* Attribution wraps cleanly alongside the existing privacy/status text on narrow screens. */
 .page-footer{flex-wrap:wrap}
+
+/* Installation guidance uses the existing native dialog and comfortable phone-sized gutters. */
+.install-app-dialog{max-width:520px}.install-app-dialog .modal-heading h2{font-size:24px}.install-app-dialog .dialog-body{font-size:14px;color:var(--muted);line-height:1.6}.install-app-dialog section{margin-top:24px}.install-app-dialog h3{font-size:16px;color:#000;margin-bottom:8px}.install-app-dialog ol{margin:0;padding-left:20px}.install-app-dialog li+li{margin-top:8px}.install-connection{margin-top:24px;font-size:12px}

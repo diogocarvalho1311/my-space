@@ -29,3 +29,6 @@ dialog{padding:0;border:var(--line);border-radius:28px;background:#fff;max-width
 
 /* Stack dialog actions on phones so long confirmation labels keep their side gutters. */
 @media(max-width:480px){.form-actions>.button{flex:1 1 100%;white-space:normal}}
+
+/* Brand marks retain their own colors on a neutral surface; the nearby title supplies the accessible name. */
+.fixed-logo-brand{background:var(--paper)}.fixed-logo-brand img{display:block;width:28px;height:28px;object-fit:contain}

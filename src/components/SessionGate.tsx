@@ -1,3 +1,4 @@
+import { InstallApp } from './InstallApp';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { demoState } from '../../shared/demo';
 import { createDemoData } from '../../shared/finance/demo';
@@ -57,6 +58,6 @@ function OwnerSessionGate({children}:{children:ReactNode}) {
         {setup&&<><p className="login-hint">Use pelo menos 12 caracteres.</p><label>Repita sua senha<input name="confirmation" aria-label="Repita sua senha" type={shown?'text':'password'} autoComplete="new-password" minLength={12} maxLength={256} required/></label></>}
         <button className="button primary" disabled={busy} type="submit">{busy?<><LoaderCircle size={17} className="spinning"/>Aguarde…</>:<>{visitor?'Entrar na visualização':setup?'Criar senha e entrar':'Entrar no meu espaço'}<ArrowRight size={17}/></>}</button>
       </form>}
-      <p className="login-footnote">{visitor?session?.dataset==='demo'?'Demonstração com dados fictícios · somente leitura':'Somente leitura': 'Seu dia e seu dinheiro, só para você.'}</p><a className="text-button login-view-link" href={visitor?'/':'/visualizacao/agenda'}>{visitor?'Acesso pessoal':'Entrar como visitante'}</a></section><footer>Desenvolvido por Diogo Carvalho</footer></main>}
+      <p className="login-footnote">{visitor?session?.dataset==='demo'?'Demonstração com dados fictícios · somente leitura':'Somente leitura': 'Seu dia e seu dinheiro, só para você.'}</p><a className="text-button login-view-link" href={visitor?'/':'/visualizacao/agenda'}>{visitor?'Acesso pessoal':'Entrar como visitante'}</a></section><InstallApp className="text-button"/><footer>Desenvolvido por Diogo Carvalho</footer></main>}
   </RuntimeContext.Provider>;
 }

@@ -1,5 +1,9 @@
 /** Pure HTML views for the finance workspace, with all dynamic text escaped. */
 import { balance, CATEGORIES, monthsBetween, SALARY_SAVINGS_PERCENT, spendingRoom, type FixedExpense } from '../../shared/finance/finance';
+// Official brand artwork is bundled locally, without third-party requests when viewing expenses.
+// Spotify: newsroom.spotify.com/media-kit/logo-and-brand-assets/; Drive: developers.google.com/workspace/drive/api/guides/branding
+import spotifyLogo from './assets/spotify.png';
+import driveLogo from './assets/google-drive.png';
 import { categoryTag, dateLabel, esc, icon, money, monthLabel, range, rows, totals, type State } from './ui';
 
 /** Calculates missing monthly payments; no deadline is invented for the tithe. */
@@ -70,8 +74,10 @@ function fixed(state: State): string {
   return `<p class="fixed-intro">As despesas configuradas para cada 30 dias podem ser lançadas automaticamente. Pagamentos mensais sem prazo ficam pendentes até serem marcados como pagos. Cobranças únicas mantêm o prazo cadastrado.</p><div class="fixed-grid">${state.data.fixed.map(r => {
     const pending = r.cadence === 'monthly' ? pendingMonths(state, r) : [];
     const paid = r.cadence === 'once' && !r.enabled && state.data.transactions.some(t => t.fixed_id === r.id);
-    const image = r.id === 'spotify' ? 'music' : r.id === 'drive' ? 'cloud' : r.category === 'Dízimo' ? 'heart' : 'receipt';
-    return `<article class="fixed-card ${!r.enabled ? 'paused' : ''}"><div class="fixed-top"><div class="fixed-title"><span class="fixed-logo">${icon(image)}</span><div><h3>${esc(r.description)}</h3><p>${r.cadence === '30days' ? 'A cada 30 dias' : r.cadence === 'monthly' ? 'Todo mês · sem prazo' : 'Cobrança única'}</p></div></div><button class="icon-button" data-edit-fixed="${r.id}" aria-label="Editar ${esc(r.description)}">${icon('edit')}</button></div><div class="fixed-amount">${money(r.amount)} <span class="small muted">${r.cadence === 'once' ? '' : '/ vez'}</span></div><div>${categoryTag(r.category)} <span class="tag account">Conta ${r.account}</span></div>
+    const description=r.description.toLocaleLowerCase('pt-BR');
+    const brand=r.id==='spotify'||/\bspotify\b/.test(description)?spotifyLogo:r.id==='drive'||/\bgoogle\s+drive\b/.test(description)?driveLogo:undefined;
+    const image=r.category==='Dízimo'?'church':'receipt';
+    return `<article class="fixed-card ${!r.enabled ? 'paused' : ''}"><div class="fixed-top"><div class="fixed-title"><span class="fixed-logo${brand?' fixed-logo-brand':''}">${brand?`<img src="${brand}" width="28" height="28" alt=""/>`:icon(image)}</span><div><h3>${esc(r.description)}</h3><p>${r.cadence === '30days' ? 'A cada 30 dias' : r.cadence === 'monthly' ? 'Todo mês · sem prazo' : 'Cobrança única'}</p></div></div><button class="icon-button" data-edit-fixed="${r.id}" aria-label="Editar ${esc(r.description)}">${icon('edit')}</button></div><div class="fixed-amount">${money(r.amount)} <span class="small muted">${r.cadence === 'once' ? '' : '/ vez'}</span></div><div>${categoryTag(r.category)} <span class="tag account">Conta ${r.account}</span></div>
       <dl class="fixed-details"><div><dt>${r.cadence === 'once' ? 'Prazo máximo' : r.cadence === 'monthly' ? 'Quando pagar' : 'Próximo lançamento'}</dt><dd>${r.cadence === 'monthly' ? 'Após o salário' : dateLabel(r.next_date)}</dd></div><div><dt>Último pagamento</dt><dd>${dateLabel(r.last_paid)}</dd></div></dl><div class="fixed-bottom">${!r.enabled ? `<p>${paid ? 'Pagamento registrado.' : 'Despesa pausada.'}</p>` : r.cadence === 'monthly' ? pending.length ? `<p>${pending.length} ${pending.length === 1 ? 'mês pendente' : 'meses pendentes'}</p>${pending.map(month => `<div class="pending-item"><span>${monthLabel(month)}</span><button class="button" data-pay="${r.id}" data-occurrence="${month}">Marcar como pago</button></div>`).join('')}` : '<p>Todos os meses pagos até agora.</p>' : r.automatic ? `<p>${icon('repeat')} Lançamento automático na data acima.</p>` : `<button class="button" data-pay="${r.id}">${icon('check')}Marcar como pago</button>${r.next_date && r.next_date < state.data.today ? '<p style="margin-top:10px">Prazo vencido · pagamento pendente.</p>' : ''}`}</div></article>`;
   }).join('')}</div>`;
 }
