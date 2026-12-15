@@ -3,7 +3,6 @@ package dev.myspacedc.app;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Bundle;
 import android.util.Base64;
 import android.webkit.WebView;
 import android.widget.Toast;
@@ -36,10 +35,9 @@ public class MainActivity extends BridgeActivity {
         }
     );
 
-    /** Only the trusted main frame receives this minimal document/calendar bridge; arbitrary frames get no access. */
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        WebView web = getBridge().getWebView();
+    /** Installs origin-restricted messages before the first navigation, including fast cached page loads. */
+    @Override protected void load() {
+        WebView web = findViewById(com.getcapacitor.android.R.id.webview);
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(web, "MySpaceNative", Collections.singleton("https://myspacedc.pages.dev"),
                 (view, message, origin, mainFrame, reply) -> {
@@ -55,6 +53,7 @@ public class MainActivity extends BridgeActivity {
                     }
                 });
         }
+        super.load();
     }
 
     /** Validates the in-memory PDF and sanitizes its display name before opening the system save dialog. */
