@@ -10,7 +10,9 @@ const format=(date:string,options:Intl.DateTimeFormatOptions)=>new Intl.DateTime
 /** Callbacks receive the visible date/time; creating events never writes until the editor is saved. */
 interface BoardProps {days:string[];date:string;today:string;now:string;mode:CalendarMode;events:CalendarEvent[];tasks:Task[];writable:boolean;loading:boolean;onDate:(date:string)=>void;onCreate:(date:string,start?:string,allDay?:boolean)=>void;onEdit:(event:CalendarEvent)=>void;onTask:()=>void}
 
-/** Event labels retain exact start/end times even when their visual block is clipped at midnight. */
+/** Half-hour targets match the visible time grid and remain accessible to keyboard users. */
+const slotTime=(minute:number)=>`${String(Math.floor(minute/60)).padStart(2,'0')}:${String(minute%60).padStart(2,'0')}`;
+/** Event labels retain exact start/end times; short blocks use a single line to avoid clipping their title. */
 function EventCard({event,day,writable,onEdit,compact=false,style}:{event:CalendarEvent;day:string;writable:boolean;onEdit:(event:CalendarEvent)=>void;compact?:boolean;style?:CSSProperties}) {
   const time=event.allDay?'Dia inteiro':`${format(event.start,{hour:'2-digit',minute:'2-digit'})} – ${format(event.end,{hour:'2-digit',minute:'2-digit'})}`;
   const description=`${event.title}, ${format(day,{day:'numeric',month:'long'})}, ${time}`;
@@ -36,13 +38,13 @@ function TimeGrid(props:BoardProps) {
   },[days[0],mode]);
   const nowTime=calendarDate(now,true),minutes=Number(nowTime.slice(11,13))*60+Number(nowTime.slice(14,16));
   const columns={gridTemplateColumns:`52px repeat(${days.length},minmax(0,1fr))`} as CSSProperties;
-  /** Arrow keys navigate slots while Tab reaches each day and event without traversing 168 empty hours. */
-  function navigateSlot(event:KeyboardEvent<HTMLButtonElement>,day:string,hour:number){
+  /** Arrow keys navigate half-hour slots while Tab reaches each day and event without traversing every empty slot. */
+  function navigateSlot(event:KeyboardEvent<HTMLButtonElement>,day:string,minute:number){
     if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))return;
     event.preventDefault();
-    const nextHour=Math.max(0,Math.min(23,hour+(event.key==='ArrowUp'?-1:event.key==='ArrowDown'?1:0)));
+    const nextMinute=Math.max(0,Math.min(1410,minute+(event.key==='ArrowUp'?-30:event.key==='ArrowDown'?30:0)));
     const nextDay=days[Math.max(0,Math.min(days.length-1,days.indexOf(day)+(event.key==='ArrowLeft'?-1:event.key==='ArrowRight'?1:0)))];
-    scroll.current?.querySelector<HTMLButtonElement>(`[data-slot="${nextDay}T${String(nextHour).padStart(2,'0')}:00"]`)?.focus();
+    scroll.current?.querySelector<HTMLButtonElement>(`[data-slot="${nextDay}T${slotTime(nextMinute)}"]`)?.focus();
   }
   return <section className={`panel calendar-sheet calendar-sheet--${mode}`} aria-label={mode==='week'?'Agenda da semana':'Agenda do dia'} aria-busy={loading}>
     <div className="calendar-scroll" ref={scroll} tabIndex={0} role="region" aria-label="Grade de horários; role para ver os outros horários e dias">
@@ -55,8 +57,8 @@ function TimeGrid(props:BoardProps) {
           })}</div>
         </div>
         <div className="calendar-hours-grid" style={columns}><div className="calendar-hour-axis" aria-hidden="true">{Array.from({length:24},(_,hour)=><span key={hour} style={{top:hour*CALENDAR_HOUR_HEIGHT}}>{String(hour).padStart(2,'0')}:00</span>)}</div>{days.map(day=><div key={day} className={`calendar-time-column ${day===today?'is-today':''}`} aria-label={format(day,{weekday:'long',day:'numeric',month:'long'})}>
-          {Array.from({length:24},(_,hour)=>writable?<button key={hour} className="calendar-hour-slot" tabIndex={hour===9?0:-1} data-slot={`${day}T${String(hour).padStart(2,'0')}:00`} onKeyDown={event=>navigateSlot(event,day,hour)} disabled={loading} aria-label={`Criar evento em ${format(day,{day:'numeric',month:'long'})} às ${String(hour).padStart(2,'0')}:00`} onClick={()=>onCreate(day,`${day}T${String(hour).padStart(2,'0')}:00`)} />:<div key={hour} className="calendar-hour-slot"/>)}
-          {calendarSegments(events,day).map(segment=><EventCard key={segment.event.id} event={segment.event} day={day} writable={writable} onEdit={onEdit} style={{position:'absolute',top:segment.start*CALENDAR_HOUR_HEIGHT/60,height:Math.min(1440-segment.start,Math.max(24,segment.end-segment.start))*CALENDAR_HOUR_HEIGHT/60,left:`calc(${segment.lane/segment.columns*100}% + 3px)`,width:`calc(${100/segment.columns}% - 6px)`}}/>)}
+          {Array.from({length:48},(_,index)=>{const minute=index*30,time=slotTime(minute),className=`calendar-hour-slot ${index%2?'is-half-hour':''}`;return writable?<button key={index} className={className} tabIndex={minute===540?0:-1} data-slot={`${day}T${time}`} onKeyDown={event=>navigateSlot(event,day,minute)} disabled={loading} aria-label={`Criar evento em ${format(day,{day:'numeric',month:'long'})} às ${time}`} onClick={()=>onCreate(day,`${day}T${time}`)} />:<div key={index} className={className}/>;})}
+          {calendarSegments(events,day).map(segment=><EventCard key={segment.event.id} event={segment.event} day={day} writable={writable} onEdit={onEdit} compact={segment.end-segment.start<50} style={{position:'absolute',top:segment.start*CALENDAR_HOUR_HEIGHT/60,height:Math.min(1440-segment.start,Math.max(24,segment.end-segment.start))*CALENDAR_HOUR_HEIGHT/60,left:`calc(${segment.lane/segment.columns*100}% + 3px)`,width:`calc(${100/segment.columns}% - 6px)`}}/>)}
           {day===nowTime.slice(0,10)&&<div className="calendar-now-line" style={{top:minutes*CALENDAR_HOUR_HEIGHT/60}} aria-label={'Agora, '+format(now,{hour:'2-digit',minute:'2-digit'})}><span/></div>}
         </div>)}</div>
       </div>
