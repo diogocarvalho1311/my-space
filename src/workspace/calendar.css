@@ -21,3 +21,7 @@
 
 /* Wrap task metadata within narrow editors while keeping priority, effort and deadline distinct. */
 .calendar-task-results>button>span{min-width:0}.calendar-task-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:5px}.calendar-task-meta>span{display:inline-flex;align-items:center;gap:4px}.calendar-task-order{display:block;margin-top:8px}
+
+/* One date followed by start/end times; the end choices explain the duration before saving. */
+.calendar-schedule-fields,.calendar-date-range{margin-bottom:20px}.calendar-schedule-row{display:grid;grid-template-columns:minmax(145px,1.3fr) minmax(88px,.8fr) 10px minmax(130px,1fr);gap:10px;align-items:end}.calendar-schedule-row .field{min-width:0}.calendar-schedule-row input,.calendar-schedule-row select{min-height:42px;font-size:13px;padding:9px 10px;border-radius:10px}.calendar-time-dash{align-self:end;padding-bottom:12px;color:var(--muted)}.calendar-other-day{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:12px;color:var(--muted)}.calendar-other-day input{width:16px;min-height:16px;margin:0}.calendar-end-date{margin-top:12px;max-width:240px}.calendar-schedule-row .field>select{width:100%}
+@media(max-width:580px){.calendar-schedule-row{grid-template-columns:minmax(80px,1fr) 10px minmax(126px,1.3fr);gap:8px}.calendar-event-date{grid-column:1/-1}.calendar-time-dash{padding-bottom:12px}.calendar-schedule-row input,.calendar-schedule-row select{font-size:12px;padding:9px 8px}}
