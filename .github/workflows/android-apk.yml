@@ -1,0 +1,97 @@
+# Builds a signed APK without embedding credentials; a device smoke test precedes the public download.
+name: APK Android
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versão do aplicativo
+        required: true
+        default: 0.1.0
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Preparar plataforma nativa
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund && npx cap sync android
+      - name: Assinar e gerar APK
+        working-directory: mobile/android
+        env:
+          MYSPACE_KEYSTORE_B64: ${{ secrets.MYSPACE_ANDROID_KEYSTORE }}
+          MYSPACE_KEYSTORE_PASSWORD: ${{ secrets.MYSPACE_ANDROID_PASSWORD }}
+          MYSPACE_VERSION_CODE: ${{ github.run_number }}
+          MYSPACE_VERSION_NAME: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          export MYSPACE_KEYSTORE="$RUNNER_TEMP/myspace.jks"
+          printf '%s' "$MYSPACE_KEYSTORE_B64" | base64 --decode > "$MYSPACE_KEYSTORE"
+          chmod 600 "$MYSPACE_KEYSTORE"
+          chmod +x gradlew
+          ./gradlew assembleRelease lintRelease --no-daemon
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+          rm -f "$MYSPACE_KEYSTORE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-space-android
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+      - name: Permitir aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verificar instalação e abertura independente
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install mobile/android/app/build/outputs/apk/release/app-release.apk
+            adb shell am start -W -n dev.myspacedc.app/.MainActivity
+            sleep 20
+            adb shell uiautomator dump /sdcard/myspace.xml
+            adb pull /sdcard/myspace.xml /tmp/myspace.xml
+            grep -q 'dev.myspacedc.app' /tmp/myspace.xml
+            grep -q 'Sua senha' /tmp/myspace.xml
+            adb exec-out screencap -p > /tmp/myspace-android.png
+            adb logcat -d -s AndroidRuntime:E > /tmp/myspace-android-errors.txt
+            ! grep -q 'FATAL EXCEPTION' /tmp/myspace-android-errors.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: my-space-android-verificacao
+          path: |
+            /tmp/myspace-android.png
+            /tmp/myspace.xml
+            /tmp/myspace-android-errors.txt
+      - name: Publicar instalador
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk /tmp/my-space.apk
+          cat > /tmp/myspace-release.txt <<'NOTES'
+          Aplicativo instalável do my space! para Android, com ícone e janela próprios.
+
+          Baixe my-space.apk no celular, abra o arquivo e autorize a instalação para a fonte usada no download quando o Android solicitar.
+
+          Entre com sua senha do my space!. O instalador não contém contas, senhas nem dados pessoais. Seus dados continuam protegidos pelo login da plataforma. É necessário acesso à internet.
+
+          A conexão inicial com o Google Agenda usa o navegador do sistema para a autorização do Google. O uso diário acontece no aplicativo.
+          NOTES
+          gh release create "android-v$VERSION" /tmp/my-space.apk --title "my space! para Android $VERSION" --notes-file /tmp/myspace-release.txt

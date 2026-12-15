@@ -24,7 +24,7 @@ export function plannedDay(task: Task, state: State): string | null {
 }
 /** Accent-insensitive matching mirrors native Portuguese search expectations. */
 export const normalizeSearch = (value: string): string => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-/** Combines independent filters and orders unfinished, dated and high-priority tasks first. */
+/** Pending lists prioritize upcoming work; completed lists show descending deadlines, with undated tasks last. */
 export function workspaceTasks(state: State, filters: TaskFilters, day: string, week: string): Task[] {
   const sizes = { Curta: 0, Média: 1, Longa: 2 };
   const priorities = { Alta: 0, Média: 1, Baixa: 2 };
@@ -39,7 +39,9 @@ export function workspaceTasks(state: State, filters: TaskFilters, day: string, 
       && (filters.period !== 'today' || (!!date && date <= day))
       && (filters.period !== 'week' || (!!date && date <= addDays(week, 6)));
   }).sort((a,b) => (a.status === 'Concluída' ? 1 : 0) - (b.status === 'Concluída' ? 1 : 0)
-    || (plannedDay(a,state) || a.due || '9999').localeCompare(plannedDay(b,state) || b.due || '9999')
+    || (filters.period==='done'
+      ? a.due&&b.due?b.due.localeCompare(a.due):a.due?-1:b.due?1:0
+      : (plannedDay(a,state) || a.due || '9999').localeCompare(plannedDay(b,state) || b.due || '9999'))
     || priorities[a.priority] - priorities[b.priority] || sizes[taskSize(a)] - sizes[taskSize(b)]
     || a.title.localeCompare(b.title,'pt-BR',{numeric:true}));
 }

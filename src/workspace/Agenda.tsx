@@ -1,3 +1,4 @@
+import {requestNativeCalendarConnection} from '../lib/native-app';
 /** Calendar workspace combines Google events with task dates while keeping their actions independent. */
 import { useEffect,useMemo,useRef,useState } from 'react';
 import { CalendarDays,ChevronLeft,ChevronRight,Ellipsis,Link2,LoaderCircle,Plus,RefreshCw,Unplug } from 'lucide-react';
@@ -39,7 +40,7 @@ export default function Agenda({onOpen,tasks,onDirtyChange,onBusyChange}:{onOpen
   },[calendarId,range.from,range.to,status?.connected,refresh]);
   /** Connection changes require explicit actions and keep the current calendar intact on failure. */
   async function connection(action:'connect'|'disconnect'){
-    if(busy)return;if(action==='disconnect'&&!await ask('Desconectar o Google Agenda deste espaço? Seus eventos continuam salvos no Google.',{title:'Desconectar agenda?',accept:'Desconectar'}))return;
+    if(busy)return;if(action==='connect'&&requestNativeCalendarConnection())return;if(action==='disconnect'&&!await ask('Desconectar o Google Agenda deste espaço? Seus eventos continuam salvos no Google.',{title:'Desconectar agenda?',accept:'Desconectar'}))return;
     setBusy(true);onBusyChange(true);setError('');
     try{const response=await apiFetch('/api/calendar/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),result=await response.json();if(!response.ok)throw new Error(result.error||'Não foi possível conectar.');if(action==='connect'){const url=new URL(result.url);if(url.origin!=='https://accounts.google.com')throw new Error('Endereço de autorização inválido.');window.location.assign(url.href);}else{setStatus({configured:true,connected:false});setEvents([]);setCalendars([]);setCalendarId('');setRefresh(value=>value+1);}}catch(cause){setError(cause instanceof Error?cause.message:'Confira sua conexão e tente novamente.');}finally{setBusy(false);onBusyChange(false);}
   }

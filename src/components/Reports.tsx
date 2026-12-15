@@ -37,7 +37,8 @@ export default function Reports({state,week,selected,groups,busy,onSelect,onSave
   function refresh(){setDraft(d=>({...d,doneTaskIds:candidates.done.map(t=>t.id),nextTaskIds:candidates.next.map(t=>t.id)}));setDirty(true);}
   /** Copies report content without historical hour indicators. */
   async function copy(){try{await navigator.clipboard.writeText(formattedReport(composed,week,label));onCopy();}catch{onError('O navegador não permitiu copiar. Tente novamente.');}}
-  async function exportPdf(){setExporting(true);try{await downloadReportPdf(composed,week,label);}catch{onError('Não foi possível gerar o PDF. Tente novamente.');}finally{setExporting(false);}}
+  /** Exports the visible draft and selected task labels using the workspace printable design. */
+  async function exportPdf(){setExporting(true);try{await downloadReportPdf(composed,week,label,candidates.tasks);}catch{onError('Não foi possível gerar o PDF. Tente novamente.');}finally{setExporting(false);}}
   const referenceDates=candidates.done.some(t=>!t.completedAt&&!!t.due);
   return <div className={`reports-layout report-theme-${theme}`}><section className="panel report-panel">
     <div className="panel-heading"><div><h2>Seu relatório semanal</h2><p>Comece pelas tarefas. Complete com o contexto que importa.</p></div><span className="read-only">{readOnly?'Somente leitura':hosted?'Salvo na nuvem':'Salvo só aqui'}</span></div>
