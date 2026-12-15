@@ -8,13 +8,13 @@ import InlineTaskEditor, { type InlineTaskField, type InlineTaskValues } from '.
 import { useConfirm } from './ConfirmProvider';
 
 /** Batch actions are persisted once by the controller; selection belongs to this filtered list. */
-interface Props {tasks:Task[];state:State;busy:boolean;readOnly:boolean;onEdit:(task:Task)=>void;onStatus:(task:Task,status:Task['status'])=>void;onCreate:()=>void;onBatch:(ids:string[],action:'complete'|'delete')=>Promise<boolean>;onInlineSave:(id:string,values:Partial<InlineTaskValues>)=>Promise<boolean>;onDirtyChange:(dirty:boolean)=>void}
+interface Props {tasks:Task[];state:State;busy:boolean;readOnly:boolean;onEdit:(task:Task)=>void;onSchedule:(task:Task)=>void;onStatus:(task:Task,status:Task['status'])=>void;onCreate:()=>void;onBatch:(ids:string[],action:'complete'|'delete')=>Promise<boolean>;onInlineSave:(id:string,values:Partial<InlineTaskValues>)=>Promise<boolean>;onDirtyChange:(dirty:boolean)=>void}
 /** Formats date-only values without timezone drift. */
 export const dateLabel=(date:string):string=>new Date(`${date}T12:00:00Z`).toLocaleDateString('pt-BR',{day:'2-digit',month:'short',timeZone:'UTC'});
 /** Displays a date-only deadline as DD.MM.YY without timezone conversion. */
 const deadlineLabel=(date:string):string=>{const [year,month,day]=date.split('-');return `${day}.${month}.${year.slice(-2)}`;};
 /** Task rows show effort and priority separately; checkboxes select the complete filtered list. */
-export default function TaskList({tasks,state,busy,readOnly,onEdit,onStatus,onCreate,onBatch,onInlineSave,onDirtyChange}:Props) {
+export default function TaskList({tasks,state,busy,readOnly,onEdit,onSchedule,onStatus,onCreate,onBatch,onInlineSave,onDirtyChange}:Props) {
   const {demo}=useRuntime(),ask=useConfirm();
   const [editing,setEditing]=useState<{task:Task;focus:InlineTaskField}|null>(null),[inlineDirty,setInlineDirty]=useState(false);
   const controlsBusy=busy||!!editing;
@@ -43,7 +43,7 @@ export default function TaskList({tasks,state,busy,readOnly,onEdit,onStatus,onCr
     if(editing?.task.id===task.id)return <article key={task.id} data-task-id={task.id} className="task-item is-editing"><InlineTaskEditor task={editing.task} focus={editing.focus} busy={busy} onDirtyChange={setInlineDirty} onSave={values=>onInlineSave(task.id,values)} onClose={closeInline} onDetails={()=>{closeInline();onEdit(task);}}/></article>;
     return <article className={`task-item ${done?'completed':''} ${selected.has(task.id)?'is-selected':''}`} key={task.id} data-task-id={task.id}>
       {readOnly?<span className={`task-check ${done?'checked':''}`} aria-label={done?'Concluída':'Pendente'}>{done&&<Check size={16}/>}</span>:<input className="task-selection" type="checkbox" aria-label={`Selecionar ${task.title}`} checked={selected.has(task.id)} disabled={controlsBusy} onChange={event=>{const checked=event.target.checked;setSelected(current=>{const next=new Set(current);if(checked)next.add(task.id);else next.delete(task.id);return next;});}}/>}
-      <button className="task-copy" disabled={busy} title={readOnly?'Ver detalhes':'Editar nome na tabela'} onClick={()=>readOnly?void details(task):void startInline(task,'title')}><strong>{task.title}</strong><span>{subtitle}{client&&task.project?` · ${client}`:''}</span></button>
+      <div className="task-title-cell"><button className="task-copy" disabled={busy} title={readOnly?'Ver detalhes':'Editar nome na tabela'} onClick={()=>readOnly?void details(task):void startInline(task,'title')}><strong>{task.title}</strong><span>{subtitle}{client&&task.project?` · ${client}`:''}</span></button>{!readOnly&&!done&&<button className="task-schedule" disabled={controlsBusy} aria-label={'Agendar '+task.title} onClick={()=>onSchedule(task)}><CalendarDays size={12}/>Agendar</button>}</div>
       <button className={`tag task-cell-button size-${taskSize(task)}`} disabled={controlsBusy||readOnly} aria-label={`Editar duração de ${task.title}`} onClick={()=>void startInline(task,'size')}>{taskSize(task)}</button>
       <button className="task-priority task-cell-button" data-priority={task.priority} disabled={controlsBusy||readOnly} aria-label={`Editar prioridade de ${task.title}: ${task.priority.toLowerCase()}`} onClick={()=>void startInline(task,'priority')}><Flag size={14} fill="currentColor" aria-hidden="true"/><span><small>Prioridade</small><strong>{task.priority}</strong></span></button>
       <button className="task-date task-cell-button" disabled={controlsBusy||readOnly} aria-label={`Editar prazo de ${task.title}`} onClick={()=>void startInline(task,'due')}>{task.due?<span className={late?'late':''} title={late?'Prazo vencido':undefined}><CalendarDays size={14}/>até {deadlineLabel(task.due)}</span>:<span className="muted">Sem prazo</span>}{planned&&<small>Fazer {planned===today()?'hoje':dateLabel(planned)}</small>}</button>
