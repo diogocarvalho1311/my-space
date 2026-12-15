@@ -64,13 +64,14 @@ jobs:
           script: |
             adb install mobile/android/app/build/outputs/apk/release/app-release.apk
             adb shell am start -W -n dev.myspacedc.app/.MainActivity
-            sleep 20
+            sleep 35
             adb shell uiautomator dump /sdcard/myspace.xml
             adb pull /sdcard/myspace.xml /tmp/myspace.xml
+            adb exec-out screencap -p > /tmp/myspace-android.png
+            adb logcat -d > /tmp/myspace-android-logcat.txt
+            adb logcat -d -s AndroidRuntime:E > /tmp/myspace-android-errors.txt
             grep -q 'dev.myspacedc.app' /tmp/myspace.xml
             grep -q 'Sua senha' /tmp/myspace.xml
-            adb exec-out screencap -p > /tmp/myspace-android.png
-            adb logcat -d -s AndroidRuntime:E > /tmp/myspace-android-errors.txt
             ! grep -q 'FATAL EXCEPTION' /tmp/myspace-android-errors.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -80,6 +81,7 @@ jobs:
             /tmp/myspace-android.png
             /tmp/myspace.xml
             /tmp/myspace-android-errors.txt
+            /tmp/myspace-android-logcat.txt
       - name: Publicar instalador
         env:
           GH_TOKEN: ${{ github.token }}
