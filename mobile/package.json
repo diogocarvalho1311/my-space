@@ -3,7 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "description": "Aplicativo instalável do my space! para Android, com base compartilhada para iOS.",
-  "scripts": {"sync": "cap sync", "android": "cap open android", "ios": "cap open ios"},
-  "dependencies": {"@capacitor/core": "8.7.1", "@capacitor/android": "8.7.1", "@capacitor/ios": "8.7.1"},
-  "devDependencies": {"@capacitor/cli": "8.7.1"}
+  "scripts": {
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1",
+    "typescript": "5.9.3"
+  }
 }
