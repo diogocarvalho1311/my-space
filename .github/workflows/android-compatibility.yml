@@ -1,0 +1,44 @@
+# Tests the exact public APK on Android 13 without rebuilding it or accessing signing credentials.
+name: Compatibilidade do APK publicado
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-13:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar e conferir o instalador publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p mobile/android/app/build/outputs/apk/release
+          gh release download android-v0.1.0 --repo "$GITHUB_REPOSITORY" --pattern my-space.apk --dir "$RUNNER_TEMP"
+          echo "d03ed8468df410b1761544c783676deda4b09b23ad1de926a858f9fdc9392b3e  $RUNNER_TEMP/my-space.apk" | sha256sum --check
+          cp "$RUNNER_TEMP/my-space.apk" mobile/android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$RUNNER_TEMP/my-space.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --min-sdk-version 33 --max-sdk-version 33 "$RUNNER_TEMP/my-space.apk"
+      - name: Permitir aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instalar e testar no Android 13
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: python3 mobile/scripts/android-smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compatibilidade-android-13
+          path: |
+            /tmp/myspace-android*.png
+            /tmp/myspace.xml
+            /tmp/myspace-android-logcat.txt
